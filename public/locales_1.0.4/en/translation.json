@@ -297,5 +297,7 @@
   "AD_MSG_TITLE": "Message via advertisement",
   "ARCHIVE_TITLE": "Archive",
   "ARCHIVE_CHAT": "Archive chat",
-  "UNARCHIVE_CHAT": "Unarchive chat"
+  "UNARCHIVE_CHAT": "Unarchive chat",
+  "INCOMING_SOUND_ON": "Turn on the sound for incoming messages",
+  "INCOMING_SOUND_OFF": "Turn off the sound for incoming messages"
 }

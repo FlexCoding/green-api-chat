@@ -1,6 +1,6 @@
-import { FC, useState } from 'react';
+import { CSSProperties, FC, useState } from 'react';
 
-import { UserAddOutlined } from '@ant-design/icons';
+import Icon, { SoundOutlined, UserAddOutlined } from '@ant-design/icons';
 import { Button, Flex } from 'antd';
 import { useTranslation } from 'react-i18next';
 
@@ -12,11 +12,26 @@ import { useInstanceSettings } from 'hooks/use-instance-settings.hook';
 import { selectType } from 'store/slices/chat.slice';
 import {
   selectCanViewAllChats,
+  selectHostPlaysSound,
+  selectIncomingSoundEnabled,
   selectInstance,
   selectIsLastMessagesSyncingAfterAuthorization,
 } from 'store/slices/instances.slice';
 import { StateInstanceEnum } from 'types';
-import { isAuthorizedInstanceState } from 'utils';
+import { isAuthorizedInstanceState, setIncomingSoundEnabled } from 'utils';
+
+// antd's MutedOutlined is a speaker without waves - too close to "on" at a glance.
+// Speaker + X, drawn to sit next to SoundOutlined.
+const SpeakerOffSvg = () => (
+  <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor"
+    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+    <path d="M16 9.5l5 5M21 9.5l-5 5" />
+  </svg>
+);
+const SpeakerOffIcon = (props: { style?: CSSProperties }) => (
+  <Icon component={SpeakerOffSvg} className="anticon-muted" {...props} />
+);
 
 interface ChatsProps {
   // The archive folder (aside item 'archive'): same list, archived chats only.
@@ -29,7 +44,7 @@ const Chats: FC<ChatsProps> = ({ archived = false }) => {
   const isLastMessagesSyncingAfterAuthorization = useAppSelector(
     selectIsLastMessagesSyncingAfterAuthorization
   );
-  const { setIsAuthorizingInstance } = useActions();
+  const { setIsAuthorizingInstance, setIncomingSound } = useActions();
 
   const { t } = useTranslation();
 
@@ -47,6 +62,19 @@ const Chats: FC<ChatsProps> = ({ archived = false }) => {
     isAuthorizedInstanceState(settings?.stateInstance) &&
     type !== 'instance-view-page' &&
     type !== 'one-chat-only';
+
+  // Incoming-message sound toggle (REQ-0039 ה7): for every user, but only when
+  // the Salesforce host announced it plays the chime (wachat 0.6+ in the utility
+  // bar) - an older package would make it a dead switch. Per browser, default off.
+  const hostPlaysSound = useAppSelector(selectHostPlaysSound);
+  const soundEnabled = useAppSelector(selectIncomingSoundEnabled);
+  const needToRenderSoundBtn =
+    hostPlaysSound && type !== 'instance-view-page' && type !== 'one-chat-only';
+  const soundLabel = t(soundEnabled ? 'INCOMING_SOUND_OFF' : 'INCOMING_SOUND_ON');
+  const toggleSound = () => {
+    setIncomingSoundEnabled(!soundEnabled);
+    setIncomingSound(!soundEnabled);
+  };
 
   return (
     <Flex className="chats" vertical>
@@ -68,15 +96,36 @@ const Chats: FC<ChatsProps> = ({ archived = false }) => {
               )}
           </Flex>
         )}
-        {needToRenderNewChatBtn && (
-          <Button
-            type="text"
-            shape="circle"
-            onClick={() => setIsNewChatVisible(true)}
-            title={t('ADD_NEW_CHAT_HEADER')}
-            aria-label={t('ADD_NEW_CHAT_HEADER')}
-            icon={<UserAddOutlined style={{ fontSize: 20 }} />}
-          />
+        {(needToRenderSoundBtn || needToRenderNewChatBtn) && (
+          <Flex gap={4} align="center">
+            {needToRenderSoundBtn && (
+              <Button
+                type="text"
+                shape="circle"
+                onClick={toggleSound}
+                title={soundLabel}
+                aria-label={soundLabel}
+                aria-pressed={soundEnabled}
+                icon={
+                  soundEnabled ? (
+                    <SoundOutlined style={{ fontSize: 20 }} />
+                  ) : (
+                    <SpeakerOffIcon style={{ fontSize: 20 }} />
+                  )
+                }
+              />
+            )}
+            {needToRenderNewChatBtn && (
+              <Button
+                type="text"
+                shape="circle"
+                onClick={() => setIsNewChatVisible(true)}
+                title={t('ADD_NEW_CHAT_HEADER')}
+                aria-label={t('ADD_NEW_CHAT_HEADER')}
+                icon={<UserAddOutlined style={{ fontSize: 20 }} />}
+              />
+            )}
+          </Flex>
         )}
       </Flex>
       {(isAuthorizedInstanceState(settings?.stateInstance) ||

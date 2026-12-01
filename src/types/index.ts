@@ -86,6 +86,12 @@ export interface InstancesState {
   // (wachat WhatsApp_View_All_Chats) - only then is "new chat" offered (HF-00024 item ד).
   // Kept out of selectedInstance: that object is spread into every Green request.
   canViewAllChats?: boolean;
+  // REQ-0039 ה7: the Salesforce host announced (soundCapable) that it plays the
+  // incoming-message chime - only then is the speaker toggle shown (older wachat
+  // versions would get a dead toggle). Never persisted: set per page load.
+  hostPlaysSound?: boolean;
+  // The user's choice for this browser (localStorage, default OFF).
+  incomingSoundEnabled?: boolean;
 }
 
 export type TypeInstance = 'whatsapp' | 'v3' | 'telegram';
@@ -217,7 +223,8 @@ export type MessageData =
   | MessageDataSetCredentials
   | MessageDataLocaleChange
   | MessageDataSetTheme
-  | MessageDataSetChatId;
+  | MessageDataSetChatId
+  | MessageDataSoundCapable;
 
 export enum MessageEventTypeEnum {
   INIT = 'init',
@@ -226,6 +233,7 @@ export enum MessageEventTypeEnum {
   SET_THEME = 'setTheme',
   IFRAME_READY = 'IFRAME_READY',
   SET_CHAT_ID = 'chatId',
+  SOUND_CAPABLE = 'soundCapable',
 }
 
 export interface MessageDataInit {
@@ -272,6 +280,13 @@ interface ThemeChangeMessage {
 export interface MessageDataSetChatId {
   type: MessageEventTypeEnum.SET_CHAT_ID;
   payload: string;
+}
+
+// wachat whatsAppChat (0.6+, utility bar only) answers IFRAME_READY with this:
+// "I play the incoming-message chime and honour the `sound` flag" (REQ-0039 ה7).
+export interface MessageDataSoundCapable {
+  type: MessageEventTypeEnum.SOUND_CAPABLE;
+  payload: boolean;
 }
 
 export type SendingMethodName =

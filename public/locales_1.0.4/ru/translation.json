@@ -307,5 +307,7 @@
   "AD_MSG_TITLE": "Сообщение через рекламу",
   "ARCHIVE_TITLE": "Архив",
   "ARCHIVE_CHAT": "Архивировать чат",
-  "UNARCHIVE_CHAT": "Разархивировать чат"
+  "UNARCHIVE_CHAT": "Разархивировать чат",
+  "INCOMING_SOUND_ON": "Включить звук входящих сообщений",
+  "INCOMING_SOUND_OFF": "Выключить звук входящих сообщений"
 }

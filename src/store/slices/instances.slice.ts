@@ -2,7 +2,7 @@ import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 
 import { RootState } from 'store';
 import { GetWaSettingsResponseInterface, InstancesState, TariffsEnum, TypeInstance } from 'types';
-import { getTypeInstanceFromQuery } from 'utils';
+import { getIncomingSoundEnabled, getTypeInstanceFromQuery } from 'utils';
 
 const getInitialStateFromStorage = (): Partial<InstancesState> | null => {
   try {
@@ -66,6 +66,8 @@ const initialState: InstancesState & { waSettings: GetWaSettingsResponseInterfac
   isSendingStatus: null,
   isLastMessagesSyncingAfterAuthorization: false,
   canViewAllChats: false,
+  hostPlaysSound: false,
+  incomingSoundEnabled: getIncomingSoundEnabled(),
   ...getInitialStateFromStorage(),
 };
 
@@ -134,6 +136,13 @@ export const instancesSlice = createSlice({
     setCanViewAllChats: (state, action: PayloadAction<boolean>) => {
       state.canViewAllChats = action.payload;
     },
+    setHostPlaysSound: (state, action: PayloadAction<boolean>) => {
+      state.hostPlaysSound = action.payload;
+    },
+    // Persisting to localStorage is the caller's job (setIncomingSoundEnabled util).
+    setIncomingSound: (state, action: PayloadAction<boolean>) => {
+      state.incomingSoundEnabled = action.payload;
+    },
   },
 });
 
@@ -154,3 +163,6 @@ export const selectIsLastMessagesSyncingAfterAuthorization = (state: RootState) 
   state.instancesReducer.isLastMessagesSyncingAfterAuthorization;
 export const selectCanViewAllChats = (state: RootState) =>
   !!state.instancesReducer.canViewAllChats;
+export const selectHostPlaysSound = (state: RootState) => !!state.instancesReducer.hostPlaysSound;
+export const selectIncomingSoundEnabled = (state: RootState) =>
+  !!state.instancesReducer.incomingSoundEnabled;

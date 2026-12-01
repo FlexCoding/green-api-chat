@@ -295,5 +295,7 @@
   "AD_MSG_TITLE": "הודעה באמצעות פרסומת",
   "ARCHIVE_TITLE": "ארכיון",
   "ARCHIVE_CHAT": "העבר לארכיון",
-  "UNARCHIVE_CHAT": "הוצא מהארכיון"
+  "UNARCHIVE_CHAT": "הוצא מהארכיון",
+  "INCOMING_SOUND_ON": "הפעלת צליל בהודעה נכנסת",
+  "INCOMING_SOUND_OFF": "השתקת צליל בהודעה נכנסת"
 }

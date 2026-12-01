@@ -297,5 +297,7 @@
   "AD_MSG_TITLE": "Reklam yoluyla mesaj",
   "ARCHIVE_TITLE": "Arşiv",
   "ARCHIVE_CHAT": "Sohbeti arşivle",
-  "UNARCHIVE_CHAT": "Sohbeti arşivden çıkar"
+  "UNARCHIVE_CHAT": "Sohbeti arşivden çıkar",
+  "INCOMING_SOUND_ON": "Gelen mesaj sesini aç",
+  "INCOMING_SOUND_OFF": "Gelen mesaj sesini kapat"
 }

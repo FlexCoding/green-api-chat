@@ -30,6 +30,7 @@ export * from './image.utils';
 export * from './chat-type.utils';
 export * from './string.utils';
 export * from './message-formatting.utils';
+export * from './incoming-sound.utils';
 
 export function getErrorMessage(error: unknown, t: i18n['t']): string | null {
   let errorMessage = '';

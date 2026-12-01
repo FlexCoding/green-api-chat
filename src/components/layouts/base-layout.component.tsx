@@ -58,6 +58,7 @@ const BaseLayout: FC = () => {
     setActiveChat,
     setInstanceList,
     setCanViewAllChats,
+    setHostPlaysSound,
   } = useActions();
 
   const [getContactInfo] = useLazyGetContactInfoQuery();
@@ -224,6 +225,10 @@ const BaseLayout: FC = () => {
         case MessageEventTypeEnum.SET_CHAT_ID:
           console.log('handle Change ChatId Message', event);
           return handleChatId(event.data.payload);
+
+        case MessageEventTypeEnum.SOUND_CAPABLE:
+          // REQ-0039 ה7. Harmless if spoofed: it only reveals the speaker toggle.
+          return setHostPlaysSound(event.data.payload === true);
 
         default:
           return;
