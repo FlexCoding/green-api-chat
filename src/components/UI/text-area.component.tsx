@@ -36,7 +36,7 @@ const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
         maxLength={20_000}
         placeholder={t('MESSAGE_PLACEHOLDER')}
         onKeyDown={(event) => {
-          if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+          if ((event.ctrlKey || event.metaKey || event.shiftKey) && event.key === 'Enter') {
             event.preventDefault();
             event.stopPropagation();
 

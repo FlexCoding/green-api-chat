@@ -423,7 +423,8 @@ const ContentEditableTextArea = forwardRef<
         setSelectionRange(editor, start, end);
       },
 
-      insertText: (text) => {
+      insertText: (rawText) => {
+        const text = rawText.replace(/\r\n?/g, '\n');
         const editor = editorRef.current;
 
         if (!editor) {
@@ -563,7 +564,7 @@ const ContentEditableTextArea = forwardRef<
         onPaste={(event: ClipboardEvent<HTMLDivElement>) => {
           event.preventDefault();
 
-          const text = event.clipboardData.getData('text/plain');
+          const text = event.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n');
 
           const editor = editorRef.current;
 

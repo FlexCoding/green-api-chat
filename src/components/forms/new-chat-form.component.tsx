@@ -204,7 +204,7 @@ const NewChatForm: FC<NewChatFormProps> = ({ onSubmitCallback }) => {
       onFinish={onSendMessage}
       form={form}
       onSubmitCapture={() => form.setFields([{ name: 'response', errors: [], warnings: [] }])}
-      onKeyDown={(e) => !e.ctrlKey && e.key === 'Enter' && form.submit()}
+      onKeyDown={(e) => !e.ctrlKey && !e.shiftKey && e.key === 'Enter' && form.submit()}
     >
       {isMaxOrTelegram && type !== 'mobile-mode' && (
         <Form.Item

@@ -294,7 +294,7 @@ export const useChatMessageFormatting = ({
         return;
       }
 
-      if (event.ctrlKey || event.metaKey) {
+      if (event.ctrlKey || event.metaKey || event.shiftKey) {
         event.preventDefault();
         event.stopPropagation();
         const nextValue = messageEditorRef.current?.insertText('\n');
