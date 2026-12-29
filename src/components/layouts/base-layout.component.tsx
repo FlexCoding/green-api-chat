@@ -1,4 +1,4 @@
-import { FC, useEffect, useLayoutEffect, useState } from 'react';
+import { FC, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { Layout, message, Modal } from 'antd';
 import i18n from 'i18next';
@@ -11,8 +11,8 @@ import emptyAvatarGroup from 'assets/avatar/emptyAvatarGroup.png';
 import FullChat from 'components/full-chat/chat.component';
 import MiniChat from 'components/mini-chat/chat.component';
 import UnreadCountBridge from 'components/unread-count-bridge.component';
-import { useActions, useAppSelector } from 'hooks';
-import { useIsMaxInstance } from 'hooks/use-is-max-instance';
+import { useActions, useAppSelector, useAppStore } from 'hooks';
+import { isMaxInstance } from 'hooks/use-is-max-instance';
 import {
   useLazyGetAvatarQuery,
   useLazyGetContactInfoQuery,
@@ -21,7 +21,11 @@ import {
 } from 'services/green-api/endpoints';
 import { setMiddlewareGroupKey } from 'services/green-api/green-api.service';
 import { selectMiniVersion, selectType } from 'store/slices/chat.slice';
-import { selectInstance, selectInstanceList } from 'store/slices/instances.slice';
+import {
+  selectInstance,
+  selectInstanceList,
+  selectTypeInstance,
+} from 'store/slices/instances.slice';
 import { selectUser } from 'store/slices/user.slice';
 import { FOCUS_COMPOSER_DOM_EVENT, MessageEventTypeEnum, TariffsEnum } from 'types';
 import {
@@ -45,7 +49,7 @@ const BaseLayout: FC = () => {
   const [isEventAdded, setIsEventAdded] = useState(false);
   const [searchParams] = useSearchParams();
   const { t } = useTranslation();
-  const isMax = useIsMaxInstance();
+  const store = useAppStore();
   const [isThemeSet, setIsThemeSet] = useState(false);
 
   const {
@@ -77,8 +81,38 @@ const BaseLayout: FC = () => {
     }
   }, []);
 
+  // REQ-0114: the message listener below is registered once, so handleChatId must
+  // never read the instance from a render closure (that is the instance loaded from
+  // localStorage at mount - empty in a fresh browser, an expired session later).
+  // It reads the store at call time instead. In the HappyFlow embed the instance is
+  // ready only after this page load fetched its credentials; a chatId that the host
+  // posts before that is kept and applied once they arrive (the last one wins).
+  const instanceReadyRef = useRef(
+    !isHappyflow(searchParams) && !!selectInstance(store.getState())?.idInstance
+  );
+  const pendingChatIdRef = useRef<string | null>(null);
+
+  const markInstanceReady = () => {
+    instanceReadyRef.current = true;
+    const pending = pendingChatIdRef.current;
+    pendingChatIdRef.current = null;
+    if (pending) handleChatId(pending);
+  };
+
+  const requestChatId = (chatId: string | null) => {
+    if (!chatId) return;
+    if (!instanceReadyRef.current) {
+      pendingChatIdRef.current = chatId;
+      return;
+    }
+    handleChatId(chatId);
+  };
+
   const handleChatId = async (chatId: string | null) => {
     if (chatId) {
+      const state = store.getState();
+      const selectedInstance = selectInstance(state);
+      const isMax = isMaxInstance(selectTypeInstance(state) ?? '');
       setType('one-chat-only');
       let contactInfo = undefined;
       let groupInfo = undefined;
@@ -194,6 +228,7 @@ const BaseLayout: FC = () => {
               typeInstance: event.data.payload.typeInstance,
             });
             setIsEventAdded(true);
+            if (!isHappyflow(searchParams)) markInstanceReady();
 
             login({
               login: event.data.payload.login,
@@ -212,7 +247,9 @@ const BaseLayout: FC = () => {
 
         case MessageEventTypeEnum.SET_CREDENTIALS:
           console.log('handleMessage', event);
-          return setSelectedInstance(event.data.payload);
+          setSelectedInstance(event.data.payload);
+          if (!isHappyflow(searchParams)) markInstanceReady();
+          return;
 
         case MessageEventTypeEnum.LOCALE_CHANGE:
           return i18n.changeLanguage(event.data.payload.locale);
@@ -224,7 +261,7 @@ const BaseLayout: FC = () => {
 
         case MessageEventTypeEnum.SET_CHAT_ID:
           console.log('handle Change ChatId Message', event);
-          return handleChatId(event.data.payload);
+          return requestChatId(event.data.payload);
 
         case MessageEventTypeEnum.SOUND_CAPABLE:
           // REQ-0039 ה7. Harmless if spoofed: it only reveals the speaker toggle.
@@ -383,8 +420,10 @@ const BaseLayout: FC = () => {
         if (searchParams.has('chatId')) {
           // setType('one-chat-only');
           const chatId = searchParams.get('chatId');
-          handleChatId(chatId);
+          // A chatId posted later by the host (0.8+) replaces the one in the URL.
+          if (!pendingChatIdRef.current) pendingChatIdRef.current = chatId;
         }
+        markInstanceReady();
       })();
     }
   }, [searchParams]);
