@@ -23,7 +23,7 @@ import { setMiddlewareGroupKey } from 'services/green-api/green-api.service';
 import { selectMiniVersion, selectType } from 'store/slices/chat.slice';
 import { selectInstance, selectInstanceList } from 'store/slices/instances.slice';
 import { selectUser } from 'store/slices/user.slice';
-import { MessageEventTypeEnum, TariffsEnum } from 'types';
+import { FOCUS_COMPOSER_DOM_EVENT, MessageEventTypeEnum, TariffsEnum } from 'types';
 import {
   isAuth,
   isPartnerChat,
@@ -229,6 +229,11 @@ const BaseLayout: FC = () => {
         case MessageEventTypeEnum.SOUND_CAPABLE:
           // REQ-0039 ה7. Harmless if spoofed: it only reveals the speaker toggle.
           return setHostPlaysSound(event.data.payload === true);
+
+        case MessageEventTypeEnum.FOCUS_COMPOSER:
+          // REQ-0114 A. Harmless if spoofed: it only moves the caret inside this frame.
+          window.dispatchEvent(new Event(FOCUS_COMPOSER_DOM_EVENT));
+          return;
 
         default:
           return;

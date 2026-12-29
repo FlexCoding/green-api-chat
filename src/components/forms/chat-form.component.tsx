@@ -26,7 +26,7 @@ import {
 } from 'store/slices/chat.slice';
 import { selectInstance } from 'store/slices/instances.slice';
 import { selectPlatform } from 'store/slices/user.slice';
-import { ActiveChat, ChatFormValues } from 'types';
+import { ActiveChat, ChatFormValues, FOCUS_COMPOSER_DOM_EVENT } from 'types';
 
 const ChatForm: FC = () => {
   const instanceCredentials = useAppSelector(selectInstance);
@@ -90,10 +90,31 @@ const ChatForm: FC = () => {
     form.setFields([{ name: 'message', errors: [] }]);
   }, [activeChat.chatId, form]);
 
+  // REQ-0114 A: the caret lands in the compose box when the form mounts (as before)
+  // and on every switch to another chat. A chat switch pushed by the host while the
+  // user works in the Salesforce page (record navigation) must not pull the caret
+  // out of that page, so on a switch we focus only when this frame already has focus.
+  const lastFocusedChatIdRef = useRef(activeChat.chatId);
+
   useEffect(() => {
-    if (platform === 'web' && type !== 'mobile-mode') {
-      messageEditorRef.current?.focus();
-    }
+    if (platform !== 'web' || type === 'mobile-mode') return;
+
+    const isChatSwitch = lastFocusedChatIdRef.current !== activeChat.chatId;
+    lastFocusedChatIdRef.current = activeChat.chatId;
+
+    if (isChatSwitch && !document.hasFocus()) return;
+
+    messageEditorRef.current?.focus();
+  }, [platform, type, activeChat.chatId]);
+
+  // The host (wachat 0.7+) asks for the caret when the user opens the chat window.
+  useEffect(() => {
+    if (platform !== 'web' || type === 'mobile-mode') return;
+
+    const onFocusRequest = () => messageEditorRef.current?.focus();
+    window.addEventListener(FOCUS_COMPOSER_DOM_EVENT, onFocusRequest);
+
+    return () => window.removeEventListener(FOCUS_COMPOSER_DOM_EVENT, onFocusRequest);
   }, [platform, type]);
 
   return (

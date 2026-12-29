@@ -224,7 +224,8 @@ export type MessageData =
   | MessageDataLocaleChange
   | MessageDataSetTheme
   | MessageDataSetChatId
-  | MessageDataSoundCapable;
+  | MessageDataSoundCapable
+  | MessageDataFocusComposer;
 
 export enum MessageEventTypeEnum {
   INIT = 'init',
@@ -234,6 +235,7 @@ export enum MessageEventTypeEnum {
   IFRAME_READY = 'IFRAME_READY',
   SET_CHAT_ID = 'chatId',
   SOUND_CAPABLE = 'soundCapable',
+  FOCUS_COMPOSER = 'focusComposer',
 }
 
 export interface MessageDataInit {
@@ -288,6 +290,18 @@ export interface MessageDataSoundCapable {
   type: MessageEventTypeEnum.SOUND_CAPABLE;
   payload: boolean;
 }
+
+// wachat whatsAppChat (0.7+) sends this when the user OPENS the chat window (not on
+// record navigation), right after focusing the iframe: put the caret in the compose
+// box so the user can type / paste at once (REQ-0114 item A, HF-00090). An older
+// host never sends it.
+export interface MessageDataFocusComposer {
+  type: MessageEventTypeEnum.FOCUS_COMPOSER;
+  payload?: unknown;
+}
+
+// In-app (same window) event: the host asked to focus the compose box.
+export const FOCUS_COMPOSER_DOM_EVENT = 'happyflow:focusComposer';
 
 export type SendingMethodName =
   | 'sendFileByUpload'
