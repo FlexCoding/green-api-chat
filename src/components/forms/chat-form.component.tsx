@@ -28,6 +28,15 @@ import { selectInstance } from 'store/slices/instances.slice';
 import { selectPlatform } from 'store/slices/user.slice';
 import { ActiveChat, ChatFormValues, FOCUS_COMPOSER_DOM_EVENT } from 'types';
 
+// True when the chat runs inside a host page (e.g. the Salesforce component).
+const isEmbeddedFrame = () => {
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true;
+  }
+};
+
 const ChatForm: FC = () => {
   const instanceCredentials = useAppSelector(selectInstance);
   const activeChat = useAppSelector(selectActiveChat) as ActiveChat;
@@ -90,10 +99,11 @@ const ChatForm: FC = () => {
     form.setFields([{ name: 'message', errors: [] }]);
   }, [activeChat.chatId, form]);
 
-  // REQ-0114 A: the caret lands in the compose box when the form mounts (as before)
-  // and on every switch to another chat. A chat switch pushed by the host while the
-  // user works in the Salesforce page (record navigation) must not pull the caret
-  // out of that page, so on a switch we focus only when this frame already has focus.
+  // REQ-0114 A: the caret lands in the compose box when the form mounts and on every
+  // switch to another chat. Inside an iframe the host reloads the frame (mount) or
+  // pushes a chat switch on every Salesforce record navigation; neither may pull the
+  // caret out of the Salesforce page, so when embedded we focus only when this frame
+  // already has focus. Standalone (not in an iframe) still focuses on mount.
   const lastFocusedChatIdRef = useRef(activeChat.chatId);
 
   useEffect(() => {
@@ -102,7 +112,7 @@ const ChatForm: FC = () => {
     const isChatSwitch = lastFocusedChatIdRef.current !== activeChat.chatId;
     lastFocusedChatIdRef.current = activeChat.chatId;
 
-    if (isChatSwitch && !document.hasFocus()) return;
+    if ((isChatSwitch || isEmbeddedFrame()) && !document.hasFocus()) return;
 
     messageEditorRef.current?.focus();
   }, [platform, type, activeChat.chatId]);
